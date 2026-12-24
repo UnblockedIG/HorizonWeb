@@ -17,3 +17,5 @@ HorizonWeb is an ambitious, browser-based open-world racing game inspired by mod
 **Beta Notice:** HorizonWeb is actively in development. Expect occasional bugs, performance issues, and unfinished environments, particularly within Tokyo. Player feedback is greatly appreciated.
 
 Built for the browser. Driven by ambition.
+
+Disclaimer yes it was made in partnership with Claude Code & Codex by OpenAI this doesnt mean its "slop" so enjoy the game.
