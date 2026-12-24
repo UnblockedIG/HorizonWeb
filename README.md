@@ -2,6 +2,8 @@
 
 HorizonWeb is an ambitious, browser-based open-world racing game inspired by modern automotive simulators and open-world racing titles. No downloads or installations required — just open your browser and drive.
 
+**[System requirements](SYSTEM_REQUIREMENTS.md)** — which computer for which quality, with measured FPS.
+
 **Features:**
 - 10 highly detailed, customizable vehicles.
 - Interactive engine bays with visible mechanical upgrades.
