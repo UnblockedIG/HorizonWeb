@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HorizonWeb</title>
+<meta name="description" content="An open-world driving game that runs in the browser. Ten cars, twenty events and the roads of Caledon.">
+<meta name="theme-color" content="#10151b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310151b'/%3E%3Cpath transform='translate(6 17) scale(.86)' fill='%23ff531e' d='M15 1h13l-6 13h15l6-13h14L42 35H28l6-13H19l-6 13H0zM4 1h7L6 12H0z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D driving scene"></canvas>
+<canvas id="windscreen" width="960" height="540" aria-hidden="true" hidden></canvas>
+<img id="still" alt="" hidden>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="gearIcon" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.7 1.9 1.1 2.7-.7 2 3.5-2 2v2.8l2 2-2 3.5-2.7-.7-1.9 1.1L14 22h-4l-.6-2.7-2-1.1-2.6.7-2-3.5 2-2v-2.8l-2-2 2-3.5 2.6.7 2-1.1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+ <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.4M9.5 9h.4M14 9h.4M18.5 9h.4M5 12.3h.4M9.5 12.3h.4M14 12.3h.4M18.5 12.3h.4M8 15.6h8"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19M14 5l7 7-7 7"/></symbol>
+ <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M1 12h2M21 12h2M4 4l1.6 1.6M18.4 18.4L20 20M4 20l1.6-1.6M18.4 5.6L20 4"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12s-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
+</svg>
+<div id="home" hidden>
+  <header>
+    <div class="brand"><svg viewBox="0 0 62 36" aria-hidden="true"><path d="M15 1h13l-6 13h15l6-13h14L42 35H28l6-13H19l-6 13H0zM4 1h7L6 12H0zM52 24h6l-5 11h-6z"/></svg>HORIZON<span>WEB</span></div>
+    <div class="weather"><svg><use href="#sun"/></svg><span id="conditions">Summer</span> <b></b> <span id="tod"></span> <button data-panel="settings" class="icon" aria-label="Settings"><svg><use href="#gearIcon"/></svg></button></div>
+  </header>
+  <main>
+    <div class="tag">Caledon · Open roads</div>
+    <h1>Glenmere<br>Highlands</h1>
+    <div class="place"><svg><use href="#pin"/></svg>Scotland, United Kingdom</div>
+    <div class="place" id="careerLine" hidden></div>
+    <div id="mapChoice" role="group" aria-label="Map" hidden></div>
+    <div class="actions">
+      <button class="primary" id="continueCareer">Continue Career</button>
+      <button id="newCareer">New Career</button>
+      <button class="go secondary" id="sandbox">Sandbox Mode</button>
+    </div>
+    <nav class="homeTools" aria-label="More">
+      <button data-panel="atlas">World map</button>
+      <button data-panel="destinations">Test grounds</button>
+      <button id="howTo">How to play</button>
+      <button data-panel="controls">Controls</button>
+      <button data-panel="settings">Settings</button>
+      <button id="manageSave">Career saves</button>
+      <button id="credits">Credits</button>
+    </nav>
+  </main>
+  <div id="version"></div>
+  <aside><button class="chooseCar" aria-label="Garage (K)"><span><strong>Kestrel R6</strong><small>382 HP <i></i> 3.0L I6 <i></i> RWD</small></span><span class="swapText">Garage <kbd data-key="KeyK">K</kbd></span></button></aside>
+</div>
+<div id="fleet" hidden role="dialog" aria-label="Westford Motor Works">
+  <div id="turntable" aria-label="Drag to rotate, scroll to zoom" tabindex="0"></div>
+  <p id="carWait" role="status" hidden></p>
+  <div class="fleetHead"><span>Horizon<span>Web</span> &nbsp; / &nbsp; <b id="bayName">Westford Motor Works</b></span><button id="leaveFleet" class="icon" aria-label="Cancel"><svg><use href="#close"/></svg></button></div>
+  <div class="fleetInfo">
+    <div id="carClass"></div>
+    <div class="carTitle"><h2 id="carName"></h2><b id="grade"></b></div>
+    <div id="carEngine"></div>
+    <nav id="workTabs" aria-label="Garage tools"></nav>
+    <div id="workScroll">
+      <p id="carBio"></p>
+      <div id="carStats"></div>
+      <div id="editor"></div>
+    </div>
+    <div id="invoice" hidden></div>
+    <div id="previewRead" aria-live="polite"></div>
+    <div id="workActions"><button id="revert">Undo all</button><button class="primary" id="takeCar">Apply &amp; drive <svg><use href="#arrow"/></svg></button></div>
+  </div>
+  <div id="spinTools"><button id="carPrev" aria-label="Previous car">‹</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="spin" aria-pressed="true">Rotate</button><button id="bayButton" aria-pressed="false">Engine</button><button id="inspect">Cockpit</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="carNext" aria-label="Next car">›</button></div>
+  <div id="roster" aria-label="Vehicles"></div>
+  <div id="enginePanel" hidden role="region" aria-label="Engine inspection"></div>
+</div>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="hud" hidden>
+  <button id="eventHint" hidden></button>
+  <div id="raceHUD" hidden><span id="raceArrow">↑</span><span id="raceText"></span></div><div id="countdown" hidden></div>
+  <div id="wallet" hidden></div><div id="notice" hidden role="status"></div><div id="skill" hidden></div>
+  <div id="storageWarn" hidden>Build active for this session only · Storage unavailable</div>
+  <div id="miniFrame"><div id="mapClip"><canvas id="mapBase" width="1152" height="1152"></canvas>
+    <canvas id="map" width="400" height="400"></canvas></div></div>
+  <button id="openAtlas" title="World map (Tab)"><kbd data-key="Tab">Tab</kbd> World map</button><div id="guide" hidden></div>
+  <div id="dials"><span id="pressureGauge" hidden></span><div id="meter"></div><div class="speedline"><em id="gear"></em><strong id="speed"></strong></div><small id="rpm"></small><b>MPH</b></div>
+  <div id="mode"></div>
+  <div id="aids"><span id="tcsLamp">TCS</span><span id="absLamp">ABS</span><span id="escLamp">ESC</span><span id="assistLamp">STEER</span></div>
+  <pre id="telemetry" hidden></pre>
+  <div id="timing" hidden></div>
+  <button class="icon" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="3"/></svg></button>
+  <div id="hint"><kbd id="driveKeys">WASD</kbd> Drive <kbd data-key="KeyC">C</kbd> Camera <kbd data-key="KeyR">R</kbd> Reset <kbd data-key="KeyJ">J</kbd> Events</div>
+  <div id="bonnetHint" hidden><kbd data-key="KeyO">O</kbd> <span></span></div>
+  <div hidden id="tuning"></div>
+</div>
+<div id="overlay" hidden>
+  <section>
+    <button class="icon" id="back" aria-label="Back"><svg><use href="#close"/></svg></button>
+    <div class="tag">HorizonWeb</div>
+    <div id="atlas" hidden>
+      <h2>World map</h2>
+      <div class="mapLayout">
+        <div id="chart">
+          <canvas id="atlasMap" aria-label="World map. Select a waypoint or drag to pan."></canvas><small id="mapCredit" hidden></small>
+          <div class="chartTools"><button id="less" aria-label="Zoom out">−</button><button id="more" aria-label="Zoom in">+</button><button id="locate">Locate</button><button id="overview">All</button></div>
+        </div>
+        <div class="mapSide">
+          <div class="tag">Destinations</div>
+          <div id="places"></div>
+          <div id="selection">Select a road or destination</div>
+          <div class="mapActions"><button id="clearRoute">Clear</button><button id="goPlace" class="primary">Travel</button></div>
+          <label>Navigation <kbd>N</kbd><input id="navEnabled" type="checkbox" checked></label>
+        </div>
+      </div>
+      <div class="legend"><span>● You</span><span>◆ Destination</span><span>━ Route</span><span>┄ Trail</span><span>Drag to pan · Click to route · Tab to close</span></div>
+    </div>
+    <div id="paused" hidden>
+      <h2>Paused</h2><div id="careerStatus"></div>
+      <button class="primary go">Resume<svg><use href="#arrow"/></svg></button>
+      <button id="restartRace">Restart event</button>
+      <button id="abandonRace">Abandon event</button>
+      <div class="pauseGrid">
+        <button data-panel="atlas">World map <kbd data-key="Tab"></kbd></button>
+        <button id="calendar">Events <kbd data-key="KeyJ"></kbd></button>
+        <button class="chooseCar">Garage <kbd data-key="KeyK"></kbd></button>
+        <button id="dealer">Dealership</button>
+        <button id="recordBook">Driver record</button>
+        <button data-panel="destinations">Test grounds <kbd data-key="KeyP"></kbd></button>
+        <button id="reset">Reset vehicle <kbd data-key="KeyR"></kbd></button>
+        <button id="pauseHelp">How to play</button>
+        <button data-panel="settings">Settings</button>
+        <button data-panel="controls">Controls</button>
+      </div>
+      <button id="quit">Return to menu</button>
+    </div>
+    <div id="destinations" hidden>
+      <h2>Test grounds</h2>
+      <p>Westford &nbsp; / &nbsp; Choose a starting position.</p>
+      <button data-place="skidpad">Skidpad <span>Burnouts &amp; drifting</span></button>
+      <button data-place="drag">Drag strip <span>400 m + 175 m runoff</span></button>
+      <button data-place="slalom">Slalom <span>9 cones</span></button>
+      <button data-place="gravel">Gravel <span>Loose surface</span></button>
+      <button data-place="highstreet">Briarwick <span>High Street</span></button>
+      <button data-place="loop">Glenmere <span>Return to road</span></button>
+      <p>Press <kbd data-key="KeyR"></kbd> to reset. Press <kbd data-key="KeyP"></kbd> to pick another starting point.</p>
+    </div>
+    <div id="controls" hidden>
+      <h2>Controls</h2>
+      <p>Select a key to change it. If another action uses that key, the two swap. The arrow keys always drive and Esc always pauses.</p>
+      <div id="keyList"></div>
+      <div class="lineTools"><button id="resetKeys">Restore defaults</button><span id="keyNote" role="status"></span></div>
+      <p>In the free-look chase view, hold the right mouse button and move the mouse to look around. With the bonnet open, drag to turn the view and scroll to zoom.</p>
+      <p>Hold brake at a stop to reverse in automatic. In manual, shift down through neutral.</p>
+      <p>Gamepad: left stick to steer, triggers to drive. Change its buttons in Settings under Controls. The D-pad and A or B work in menus.</p>
+    </div>
+    <div id="settings" hidden>
+      <h2>Settings</h2>
+      <div class="tabs" role="group" aria-label="Settings category">
+        <button data-tab="driving" class="current">Driving</button>
+        <button data-tab="devices">Controls</button>
+        <button data-tab="worldPanel">World</button>
+        <button data-tab="display">Graphics</button>
+        <button data-tab="comfortPanel">Sound &amp; comfort</button>
+        <button data-tab="bench">Benchmark</button>
+      </div>
+      <div id="driving">
+        <label>Transmission <kbd data-key="KeyM">M</kbd><select id="transmission"><option>Automatic</option><option>Manual</option></select></label>
+        <label>Traction control <kbd data-key="KeyT">T</kbd><input type="checkbox" id="tcs" checked></label>
+        <label>Anti-lock brakes <kbd data-key="KeyB">B</kbd><input type="checkbox" id="abs" checked></label>
+        <label>Stability control <kbd data-key="KeyG">G</kbd><input type="checkbox" id="esc" checked></label>
+        <label>Countersteer assist <kbd data-key="KeyH">H</kbd><input type="checkbox" id="assist" checked></label>
+        <label>Vehicle telemetry <kbd data-key="KeyV">V</kbd><input type="checkbox" id="debug"></label>
+        <p>Race difficulty and grid size are in the event calendar. For a burnout, switch off traction control, then hold the brake and throttle together on the skidpad.</p>
+      </div>
+      <div id="devices" hidden>
+        <div class="options">
+          <div>
+            <h3>Response</h3>
+            <label>Steering sensitivity <output id="steerSenseLabel"></output><input type="range" id="steerSense" min="50" max="150" step="5" value="100"></label>
+            <label>Throttle sensitivity <output id="gasSenseLabel"></output><input type="range" id="gasSense" min="50" max="150" step="5" value="100"></label>
+            <label>Brake sensitivity <output id="brakeSenseLabel"></output><input type="range" id="brakeSense" min="50" max="150" step="5" value="100"></label>
+            <label>Camera sensitivity <output id="camSenseLabel"></output><input type="range" id="camSense" min="50" max="150" step="5" value="100"></label>
+            <button data-panel="controls">Change keyboard keys</button>
+            <h3>Free-look chase camera</h3>
+            <p>Select it with <kbd data-key="KeyC">C</kbd>, then hold the right mouse button or use the right stick to look around.</p>
+            <label>Mouse sensitivity <output id="lookSenseLabel"></output><input type="range" id="lookSense" min="25" max="250" step="5" value="100"></label>
+            <label>Invert horizontal<input type="checkbox" id="lookFlipX"></label>
+            <label>Invert vertical<input type="checkbox" id="lookFlipY"></label>
+            <label>Recentre on release<input type="checkbox" id="lookCentre" checked></label>
+            <label>Distance <output id="lookDistanceLabel"></output><input type="range" id="lookDistance" min="70" max="170" step="5" value="100"></label>
+            <label>Smoothing <output id="lookSmoothLabel"></output><input type="range" id="lookSmooth" min="0" max="100" step="5" value="50"></label>
+            <h3>Controller</h3>
+            <label>Controller slot<select id="device"><option value="-1">First available</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+            <label>Input layout<select id="layout"><option>Gamepad</option><option>Wheel &amp; pedals</option></select></label>
+            <label>Steering dead zone <output id="steerDeadLabel"></output><input type="range" id="steerDead" min="0" max="40" value="9"></label>
+            <label>Pedal dead zone <output id="pedalDeadLabel"></output><input type="range" id="pedalDead" min="0" max="35" value="3"></label>
+          </div>
+          <div>
+            <div id="axes" hidden>
+              <h3>Wheel axes</h3>
+              <label>Steering<select id="wheelAxis"></select></label>
+              <label>Invert steering<input type="checkbox" id="invert"></label>
+              <label>Throttle<select id="gasAxis"></select></label>
+              <label>Brake<select id="brakeAxis"></select></label>
+              <p>Match each axis to its resting and pressed values below. For a shared pedal axis, select opposite halves.</p>
+            </div>
+            <div id="padButtons"><h3>Gamepad buttons</h3><div id="padMap"></div></div>
+          </div>
+        </div>
+        <pre id="deviceInfo"></pre>
+      </div>
+      <div id="worldPanel" hidden>
+        <div class="options">
+          <div>
+            <h3>Free roam</h3>
+            <label>Traffic<select id="trafficDensity"><option>Off</option><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></label>
+            <label>Pedestrians<select id="peopleDensity"><option>Off</option><option>Low</option><option selected>Medium</option><option>High</option><option>Ultra</option></select></label>
+            <label>Time <output id="clockLabel"></output><input type="range" id="hour" min="0" max="23.75" step=".25" value="16.75"></label>
+            <label>Time speed<select id="clockRate"><option value="0">Fixed</option><option value="1">Real time</option><option value="10">10×</option><option selected value="30">30×</option><option value="120">120×</option><option value="600">600×</option></select></label>
+            <label>Season<select id="season"><option>Spring</option><option selected>Summer</option><option>Autumn</option><option>Winter</option></select></label>
+            <label>Season length<select id="seasonDays"><option value="0">Manual</option><option value="1">1 game day</option><option value="3">3 game days</option><option value="7">7 game days</option></select></label>
+          </div>
+          <div>
+            <h3>Conditions</h3>
+            <label>Automatic weather<input type="checkbox" id="autoSky" checked></label>
+            <label>Weather<select id="front"><option>Clear</option><option selected>Partly cloudy</option><option>Overcast</option><option>Light rain</option><option>Heavy rain</option><option>Fog</option><option>Snow</option></select></label>
+            <label>Rain detail<select id="rainLevel"><option>Off</option><option>Low</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Snow detail<select id="snowLevel"><option>Off</option><option>Low</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Weather particles<input type="checkbox" id="particles" checked></label>
+            <label>Wet road reflections<input type="checkbox" id="wetReflections" checked></label>
+            <p>Changes blend while driving. Selecting snow brings winter. Switch off automatic weather to hold a forecast.</p>
+          </div>
+        </div>
+      </div>
+      <div id="display" hidden>
+        <div class="preset">
+          <label>Preset<select id="quality"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option><option>Custom</option></select></label>
+          <button id="autoTune">Auto tune</button>
+        </div>
+        <p id="advice">100% uses native pixels. Dynamic resolution treats the slider as a ceiling.</p>
+        <div class="options">
+          <div>
+            <h3>Scene</h3>
+            <label>Exposure <output id="evLabel"></output><input type="range" id="ev" min="-1.5" max="1.5" step=".1" value="0"></label>
+            <label>Paint finish<select id="finish"><option>Metallic</option><option>Matte</option></select></label>
+            <label>Reflections<select id="reflections"><option>Static</option><option>Low</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Reflection interval<select id="reflectionRate"><option value="0">By quality</option><option value="-1">On travel only</option><option value="5">5 s</option><option value="2.5">2.5 s</option><option value="1.25">1.25 s</option><option value="0.625">0.625 s</option></select></label>
+            <label>Shadows<select id="shadows"><option>Off</option><option>1024</option><option selected>2048</option><option>3072</option></select></label>
+            <label>Shadow distance<select id="shadowDistance"><option value="18">18 m</option><option value="27" selected>27 m</option><option value="40">40 m</option><option value="54">54 m</option></select></label>
+            <label>Textures<select id="textures"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Materials<select id="materials"><option>Base colour</option><option>Road PBR</option><option selected>Full PBR</option></select></label>
+            <label>Detail filtering<select id="detailFilter" title="Anisotropy for secondary maps. Road colour uses the texture tier."><option>1×</option><option>2×</option><option selected>4×</option><option>8×</option><option>16×</option></select></label>
+            <label>Vegetation<select id="plants"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Terrain detail<select id="terrain"><option>Low</option><option>Medium</option><option selected>High</option><option>Ultra</option></select></label>
+            <label>Render distance<select id="distance"><option>480 m</option><option>700 m</option><option selected>1,100 m</option><option>1,500 m</option></select></label>
+            <label>Tire effects<select id="effects"><option>Off</option><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+          </div>
+          <div>
+            <h3>Rendering</h3>
+            <label>Resolution <output id="resolutionLabel"></output><input type="range" id="resolution" min="50" max="150" step="5" value="100"></label>
+            <p id="renderPixels"></p>
+            <label>Dynamic resolution<input type="checkbox" id="dynamic"></label>
+            <label>Anti-aliasing<select id="aa"><option>Off</option><option>Edge filter</option><option selected>MSAA 4×</option></select></label>
+            <label>Post-processing<input type="checkbox" id="post" checked></label>
+            <label>Ambient occlusion<input type="checkbox" id="ao" checked></label>
+            <label>Bloom<input type="checkbox" id="bloom" checked></label>
+            <label>FPS limit<select id="cap"><option value="0">Unlimited</option><option>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
+            <label>Performance overlay <kbd data-key="KeyF">F</kbd><input type="checkbox" id="stats"></label>
+          </div>
+        </div>
+      </div>
+      <div id="comfortPanel" hidden>
+        <div class="options">
+          <div>
+            <h3>Sound</h3>
+            <label>Master volume <output id="volumeLabel"></output><input type="range" id="volume" min="0" max="100" value="48"></label>
+            <label>Vehicle <output id="engineVolumeLabel"></output><input type="range" id="engineVolume" min="0" max="100" value="100"></label>
+            <label>Ambience <output id="ambienceLabel"></output><input id="ambience" type="range" min="0" max="100" value="58"></label>
+            <label>Interface and race signals <output id="cueVolumeLabel"></output><input type="range" id="cueVolume" min="0" max="100" value="100"></label>
+          </div>
+          <div>
+            <h3>View and comfort</h3>
+            <label>Camera field of view <output id="degrees"></output><input type="range" id="fov" min="48" max="85" value="64"></label>
+            <label>Display size <output id="uiScaleLabel"></output><input type="range" id="uiScale" min="80" max="140" step="10" value="100"></label>
+            <label>Reduced motion<input type="checkbox" id="calm"></label>
+            <button id="fullscreen">Full screen</button>
+          </div>
+        </div>
+      </div>
+      <div id="bench" hidden>
+        <p>Drives fixed routes in the same stock car, weather and traffic every time, so results can be compared. Your car and position return afterwards. Esc stops a test. Reports stay on this device unless you share the file.</p>
+        <div class="benchRow">
+          <select id="benchScene" aria-label="Benchmark scenario"></select>
+          <button id="worldBenchmark" class="primary" aria-describedby="worldNote">Run benchmark</button>
+        </div>
+        <p id="worldNote">Runs on Ultra at 125%, uncapped, 120 frames per scenario.</p>
+        <div id="trialOutput" hidden>
+          <textarea id="worldReport" aria-label="Performance report" readonly wrap="off" spellcheck="false"></textarea>
+          <div class="lineTools"><button id="saveReport">Save text</button><button id="saveJSON">Save data (JSON)</button></div>
+        </div>
+        <h3>Your current settings</h3>
+        <div class="benchRow"><p id="benchNote">A 35 s automatic drive on the A82 with the graphics settings you use now, uncapped and at a fixed resolution.</p><button id="benchmark" aria-describedby="benchNote">Test A82</button></div>
+        <output id="benchResult" hidden></output>
+      </div>
+      <p id="settingNote" aria-live="polite">Point at a setting to see what it does.</p>
+      <button class="primary" id="done">Done</button>
+    </div>
+  </section>
+</div>
+<div hidden id="trialProgress" role="status"></div>
+<pre hidden id="perf"></pre>
+<output hidden id="assetProgress" role="status"></output>
+<div id="loading"><div class="boot">
+  <div class="brand"><svg viewBox="0 0 62 36" aria-hidden="true"><path d="M15 1h13l-6 13h15l6-13h14L42 35H28l6-13H19l-6 13H0zM4 1h7L6 12H0zM52 24h6l-5 11h-6z"/></svg>HORIZON<span>WEB</span></div>
+  <progress id="bootBar" max="1" value="0" aria-label="Loading"></progress><p id="bootText">Loading the game</p>
+</div></div>
+<div id="fault" hidden role="alertdialog" aria-labelledby="faultTitle" aria-describedby="faultText"><div>
+  <h2 id="faultTitle"></h2><p id="faultText"></p><pre id="faultDetail" hidden></pre>
+  <button class="primary" id="faultReload">Reload</button><button id="faultClose" hidden>Keep playing</button>
+</div></div>
+<script>
+// Runs before the game so that load failures still get a clear message.
+function showFault(title,text,detail){
+  const $=id=>document.getElementById(id);
+  if(!$('fault').hidden)return;
+  $('faultTitle').textContent=title;$('faultText').textContent=text;
+  $('faultDetail').textContent=detail||'';$('faultDetail').hidden=!detail;
+  $('faultClose').hidden=typeof booted==='undefined'||!booted||state==='lost';
+  $('loading').hidden=true;$('fault').hidden=false;$('faultReload').focus();
+}
+document.getElementById('faultReload').onclick=()=>location.reload();
+document.getElementById('faultClose').onclick=()=>{document.getElementById('fault').hidden=true;restartLoop()};
+var bootCount=0,bootTotal=107;
+document.addEventListener('load',e=>{
+  if(e.target.tagName!=='SCRIPT'||!document.getElementById('bootBar'))return;
+  const n=++bootCount/bootTotal;document.getElementById('bootBar').value=Math.min(1,n);
+  document.getElementById('bootText').textContent=n<.3?'Loading the game':n<.75?'Building the world':'Preparing the cars';
+},true);
+window.addEventListener('error',e=>{
+  if(e.target?.tagName==='SCRIPT')return showFault('A game file did not load','Check that every file in the HorizonWeb folder is present, then reload.',(e.target.getAttribute('src')||''));
+  if(!e.message||/ResizeObserver/.test(e.message))return;
+  showFault('Something went wrong','Your career is saved after every purchase and event. Reload to continue.',e.message+'\n'+(e.filename||'').split('/').pop()+' '+(e.lineno||''));
+},true);
+</script>
+<!-- portable surfaces -->
+<script src="vendor/three.min.js"></script>
+<script src="src/core/math.js"></script>
+<script src="src/world/spatial.js"></script>
+<script src="maps/index.js"></script>
+<script src="src/world/maps.js"></script>
+<script src="src/core/storage.js"></script>
+<script src="src/world/regions.js"></script>
+<script src="src/world/projection.js"></script>
+<script src="src/world/chunk-tools.js"></script>
+<script src="src/world/chunk-streets.js"></script>
+<script src="src/world/route-tools.js"></script>
+<script src="src/world/chunk-land.js"></script>
+<script>includeMap('land')</script>
+<script src="src/world/network.js"></script>
+<script src="src/ai/chunk-lanes.js"></script>
+<script src="src/ai/lanes.js"></script>
+<script src="src/world/climate.js"></script>
+<script>includeMap('sites')</script>
+<script src="src/vehicles/vehicles.js"></script>
+<script src="src/ai/traffic.js"></script>
+<script src="src/physics/drive.js"></script>
+<script src="src/vehicles/build.js"></script>
+<script src="src/physics/performance.js"></script>
+<script src="src/career/career.js"></script>
+<script src="src/career/builds.js"></script>
+<script src="src/rendering/scene.js"></script>
+<script>includeMap('look')</script>
+<script src="src/rendering/shadows.js"></script>
+<script src="src/assets/compress.js"></script>
+<script src="src/assets/textures.js"></script>
+<script src="assets/manifest.js"></script>
+<script src="src/assets/assets.js"></script>
+<script src="src/assets/finishes.js"></script>
+<script src="src/assets/environment.js"></script>
+<script src="src/assets/gltf.js"></script>
+<script src="src/rendering/atmosphere.js"></script>
+<script src="src/world/landscape.js"></script>
+<script src="src/world/roads.js"></script>
+<script src="src/rendering/scenery-kit.js"></script>
+<script src="src/rendering/foliage.js"></script>
+<script src="src/world/highways.js"></script>
+<script>includeMap('scenery')</script>
+<script src="src/world/tiles.js"></script>
+<script src="src/world/chunk-source.js"></script>
+<script src="src/rendering/chunk-props.js"></script>
+<script src="src/rendering/chunk-view.js"></script>
+<script src="src/world/stream.js"></script>
+<script src="src/physics/timing.js"></script>
+<script src="src/vehicles/car.js"></script>
+<script src="src/vehicles/coachwork.js"></script>
+<script src="src/vehicles/cockpit.js"></script>
+<script src="src/assets/coachpack.js"></script>
+<script src="assets/packs.js"></script>
+<script src="src/assets/packs.js"></script>
+<script>packs.boot(bootPacks())</script>
+<script src="src/vehicles/bodywork.js"></script>
+<script src="src/vehicles/engine-parts.js"></script>
+<script src="src/vehicles/engine-bay.js"></script>
+<script src="src/vehicles/coachmesh.js"></script>
+<script src="src/vehicles/raijin.js"></script>
+<script src="src/vehicles/series.js"></script>
+<script src="src/vehicles/models/kestrel.js"></script>
+<script src="src/vehicles/models/rhein.js"></script>
+<script src="src/vehicles/models/redwood.js"></script>
+<script src="src/vehicles/models/strata.js"></script>
+<script src="src/vehicles/models/fulmine.js"></script>
+<script src="src/vehicles/models/minnow.js"></script>
+<script src="src/vehicles/models/boreal.js"></script>
+<script src="src/vehicles/models/titan.js"></script>
+<script src="src/vehicles/models/stadt.js"></script>
+<script src="src/audio/soundscape.js"></script>
+<script src="src/audio/audio.js"></script>
+<script src="src/core/inputs.js"></script>
+<script src="src/core/release.js"></script>
+<script src="src/core/bindings.js"></script>
+<script src="src/core/controller.js"></script>
+<script src="src/diagnostics/diagnostics.js"></script>
+<script src="src/rendering/effects.js"></script>
+<script src="src/vehicles/vehicle-assets.js"></script>
+<script src="src/vehicles/parts.js"></script>
+<script src="src/rendering/render.js"></script>
+<script src="src/rendering/prepass.js"></script>
+<script src="src/rendering/graphics.js"></script>
+<script src="src/ui/navigation.js"></script>
+<script src="src/ui/chunk-map.js"></script>
+<script src="src/ui/workshop.js"></script>
+<script src="src/ui/showroom.js"></script>
+<script src="src/ui/garage-ui.js"></script>
+<script src="src/ui/engine-ui.js"></script>
+<script src="src/ui/dyno.js"></script>
+<script src="src/core/preferences.js"></script>
+<script src="src/rendering/camera.js"></script>
+<script src="src/rendering/freelook.js"></script>
+<script src="src/diagnostics/benchmark.js"></script>
+<script src="src/rendering/street.js"></script>
+<script src="src/ai/promenade.js"></script>
+<script src="src/rendering/surfaces-weather.js"></script>
+<script src="src/rendering/precipitation.js"></script>
+<script src="src/world/living.js"></script>
+<script src="src/diagnostics/world-trial.js"></script>
+<script src="src/ui/career-ui.js"></script>
+<script src="src/racing/events.js"></script>
+<script>includeMap('events')</script>
+<script src="src/racing/racing.js"></script>
+<script src="src/career/progress.js"></script>
+<script src="src/audio/cues.js"></script>
+<script src="src/ai/rivals.js"></script>
+<script src="src/ui/race-ui.js"></script>
+<script src="src/diagnostics/devtools.js"></script>
+<script src="src/ui/interface.js"></script>
+<script src="src/ui/title.js"></script>
+<script src="src/core/warm.js"></script>
+<script src="src/core/app.js"></script>
+</body>
+</html>
